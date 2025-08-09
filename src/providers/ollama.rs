@@ -127,6 +127,52 @@ pub async fn generate_stream(
     return stream_response(&mut res).await;
 }
 
+pub async fn generate_repsonse(
+    params: GenerateParams,
+) -> Result<InferenceStats, Box<dyn std::error::Error>> {
+    let generate_url =
+        reqwest::Url::parse(&params.api_url).and_then(|url| url.join("/api/generate"))?;
+
+    let req = GenerateRequest {
+        model: params.model,
+        prompt: params.prompt,
+        format: params.format,
+        stream: Some(false),
+        suffix: None,
+        images: None,
+        keep_alive: None,
+        options: None,
+        raw: None,
+        system: None,
+        template: None,
+        think: None,
+    };
+
+    let req_body = serde_json::to_string(&req)?;
+    if params.verbose {
+        println!("POST /api/generate | model: {}", req.model);
+    }
+
+    let res = reqwest::Client::new()
+        .post(generate_url)
+        .header("content-type", "application/json")
+        .body(req_body)
+        .send()
+        .await?;
+
+    if res.status() != reqwest::StatusCode::OK {
+        let err_msg = format!("Received status code: {}", res.status());
+        return Err(err_msg.into());
+    }
+
+    let raw_res_body = res.bytes().await?;
+    let res_body: GenerateResponse = serde_json::from_slice(&raw_res_body)?;
+
+    println!("{}", res_body.response);
+
+    return parse_inference_stats(&res_body);
+}
+
 async fn stream_response(
     res: &mut reqwest::Response,
 ) -> Result<InferenceStats, Box<dyn std::error::Error>> {

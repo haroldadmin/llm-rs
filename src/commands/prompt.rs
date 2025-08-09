@@ -1,0 +1,35 @@
+use clap::Parser;
+
+use super::args::CommonArgs;
+use crate::providers::ollama::{GenerateParams, generate_repsonse, generate_stream};
+
+#[derive(Parser, Debug)]
+pub struct PromptArgs {
+    #[clap(flatten)]
+    common: CommonArgs,
+    #[arg(short, long, default_value_t = true, action = clap::ArgAction::Set)]
+    stream: bool,
+    prompt: String,
+}
+
+pub async fn handle_prompt(args: PromptArgs) -> Result<(), Box<dyn std::error::Error>> {
+    let generate_params = GenerateParams {
+        prompt: args.prompt,
+        model: args.common.model,
+        api_url: args.common.url,
+        format: args.common.format,
+        verbose: args.common.verbose,
+    };
+
+    let stats = if args.stream {
+        generate_stream(generate_params).await?
+    } else {
+        generate_repsonse(generate_params).await?
+    };
+
+    if args.common.verbose {
+        println!("{}", stats)
+    }
+
+    Ok(())
+}

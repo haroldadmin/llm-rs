@@ -1,40 +1,39 @@
-use clap::Parser;
+use clap::{Parser, Subcommand};
 
-use crate::ollama::{GenerateParams, generate_stream};
-
-mod ollama;
+mod commands;
+mod providers;
 
 #[derive(Parser, Debug)]
 #[command(name = "llm")]
 #[command(version = "0.1.0")]
 #[command(about = "Interact with LLMs in the terminal")]
-struct Args {
-    prompt: String,
-    #[arg(short, long, default_value = "gemma3:4b")]
-    model: String,
-    #[arg(short, long, default_value = "false")]
-    verbose: bool,
-    #[arg(short, long, default_value = "http://localhost:11434")]
-    url: String,
-    #[arg(short, long)]
-    format: Option<String>,
+struct LLMCLI {
+    #[command(subcommand)]
+    command: Commands,
+}
+
+#[derive(Subcommand, Debug)]
+enum Commands {
+    /// Generate a response for a prompt without preserving conversation history.
+    Prompt {
+        #[clap(flatten)]
+        args: commands::prompt::PromptArgs,
+    },
+
+    /// Generate a response for a prompt in an ongoing conversation.
+    Chat {
+        #[clap(flatten)]
+        args: commands::chat::ChatArgs,
+    },
 }
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let args = Args::parse();
+    let args = LLMCLI::parse();
 
-    let stats = generate_stream(GenerateParams {
-        model: args.model,
-        prompt: args.prompt,
-        format: args.format,
-        api_url: args.url,
-        verbose: args.verbose,
-    })
-    .await?;
-
-    if args.verbose {
-        println!("{}", stats)
+    match args.command {
+        Commands::Chat { args } => commands::chat::handle_chat(args).await?,
+        Commands::Prompt { args } => commands::prompt::handle_prompt(args).await?,
     }
 
     Ok(())
