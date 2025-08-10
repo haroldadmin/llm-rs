@@ -50,7 +50,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let args = LLMCLI::parse();
 
     match args.command {
-        Commands::Chat { args } => commands::chat::handle_chat(args).await?,
+        Commands::Chat { args } => commands::chat::handle_chat(args, &db).await?,
         Commands::Prompt { args } => commands::prompt::handle_prompt(args).await?,
         Commands::Messages { command } => match command {
             MessagesCommands::List => commands::messages::handle_list_messages(&db),

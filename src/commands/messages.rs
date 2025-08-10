@@ -1,12 +1,20 @@
 use clap::Parser;
 use rusqlite::Connection;
 
-use crate::persistence::chats::{insert_message, load_messages};
+use crate::persistence::messages::{fetch_messages, insert_message};
 
 pub fn handle_list_messages(db: &Connection) {
-    if let Err(err) = load_messages(db) {
-        eprintln!("Error loading messages: {}", err);
-    };
+    let messages = fetch_messages(db);
+    match messages {
+        Ok(messages) => {
+            for message in messages {
+                println!("{}: {}", message.role, message.content);
+            }
+        }
+        Err(err) => {
+            eprintln!("Error loading messages: {}", err);
+        }
+    }
 }
 
 #[derive(Parser, Debug)]

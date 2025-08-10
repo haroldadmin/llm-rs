@@ -4,12 +4,12 @@ use serde::{Deserialize, Serialize};
 
 use super::modelfile::ModelParams;
 
-#[derive(Serialize, Deserialize)]
-struct Message {
-    role: String,
-    content: String,
-    thinking: Option<String>,
-    images: Option<Vec<String>>,
+#[derive(Serialize, Deserialize, Clone)]
+pub struct Message {
+    pub role: String,
+    pub content: String,
+    pub thinking: Option<String>,
+    pub images: Option<Vec<String>>,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -92,6 +92,7 @@ pub struct StreamResponseParams {
     pub model: String,
     pub prompt: String,
     pub api_url: String,
+    pub conversation_history: Vec<Message>,
 }
 
 pub async fn stream_response(
@@ -100,14 +101,19 @@ pub async fn stream_response(
     let completions_url =
         reqwest::Url::from_str(&params.api_url).and_then(|url| url.join("/api/chat"))?;
 
+    let message = Message {
+        role: String::from("user"),
+        content: params.prompt,
+        images: None,
+        thinking: None,
+    };
+
+    let mut conversation: Vec<Message> = params.conversation_history.clone();
+    conversation.push(message);
+
     let req_body = serde_json::to_string(&ChatRequest {
         model: params.model,
-        messages: vec![Message {
-            role: String::from("user"),
-            content: params.prompt,
-            images: None,
-            thinking: None,
-        }],
+        messages: conversation,
         stream: Some(true),
         format: None,
         options: None,

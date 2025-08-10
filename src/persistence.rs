@@ -1,2 +1,2 @@
-pub mod chats;
 pub mod init;
+pub mod messages;

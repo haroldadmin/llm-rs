@@ -7,7 +7,7 @@ pub struct Message {
     pub content: String,
 }
 
-pub fn load_messages(conn: &Connection) -> Result<(), rusqlite::Error> {
+pub fn fetch_messages(conn: &Connection) -> Result<Vec<Message>, rusqlite::Error> {
     let mut stmt = conn.prepare("SELECT id, role, content FROM messages")?;
     let messages = stmt.query_map([], |row| {
         Ok(Message {
@@ -17,11 +17,12 @@ pub fn load_messages(conn: &Connection) -> Result<(), rusqlite::Error> {
         })
     })?;
 
+    let mut loaded_messages: Vec<Message> = vec![];
     for message in messages {
-        println!("{:?}", message.unwrap());
+        loaded_messages.push(message?);
     }
 
-    Ok(())
+    Ok(loaded_messages)
 }
 
 pub fn insert_message(
