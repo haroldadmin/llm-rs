@@ -1,6 +1,9 @@
 use clap::{Parser, Subcommand};
 
+use crate::{commands::messages::InsertMessageArgs, persistence::init::init_db};
+
 mod commands;
+mod persistence;
 mod providers;
 
 #[derive(Parser, Debug)]
@@ -25,15 +28,37 @@ enum Commands {
         #[clap(flatten)]
         args: commands::chat::ChatArgs,
     },
+
+    Messages {
+        #[command(subcommand)]
+        command: MessagesCommands,
+    },
+}
+
+#[derive(Subcommand, Debug)]
+enum MessagesCommands {
+    List,
+    Create {
+        #[clap(flatten)]
+        args: InsertMessageArgs,
+    },
 }
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let db = init_db()?;
     let args = LLMCLI::parse();
 
     match args.command {
         Commands::Chat { args } => commands::chat::handle_chat(args).await?,
         Commands::Prompt { args } => commands::prompt::handle_prompt(args).await?,
+        Commands::Messages { command } => match command {
+            MessagesCommands::List => commands::messages::handle_list_messages(&db),
+            MessagesCommands::Create { args } => {
+                commands::messages::handle_insert_message(&db, args)?;
+                ()
+            }
+        },
     }
 
     Ok(())
