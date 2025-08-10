@@ -1,7 +1,9 @@
 use clap::{Parser, Subcommand};
 use rusqlite::Connection;
 
-use crate::persistence::messages::{fetch_messages, find_message, insert_message};
+use crate::persistence::messages::{
+    delete_all_messages, delete_message, fetch_messages, find_message, insert_message,
+};
 
 #[derive(Subcommand, Debug)]
 pub enum MessagesCommands {
@@ -13,6 +15,10 @@ pub enum MessagesCommands {
     Find {
         id: i64,
     },
+    Delete {
+        id: i64,
+    },
+    DeleteAll,
 }
 
 pub fn handle_list_messages(db: &Connection) {
@@ -36,6 +42,16 @@ pub fn handle_find_message(db: &Connection, id: i64) -> Result<(), rusqlite::Err
     } else {
         println!("Message not found");
     }
+    Ok(())
+}
+
+pub fn handle_delete_message(db: &Connection, id: i64) -> Result<(), rusqlite::Error> {
+    delete_message(&db, id)?;
+    Ok(())
+}
+
+pub fn handle_delete_all_messages(db: &Connection) -> Result<(), rusqlite::Error> {
+    delete_all_messages(&db)?;
     Ok(())
 }
 

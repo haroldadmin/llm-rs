@@ -48,3 +48,17 @@ pub fn insert_message(
 
     Ok(conn.last_insert_rowid())
 }
+
+pub fn delete_message(conn: &Connection, id: i64) -> Result<(), rusqlite::Error> {
+    let mut stmt = conn.prepare("DELETE FROM messages WHERE id = ?")?;
+    stmt.execute([id])?;
+
+    Ok(())
+}
+
+pub fn delete_all_messages(conn: &Connection) -> Result<(), rusqlite::Error> {
+    let mut stmt = conn.prepare("DELETE FROM messages")?;
+    stmt.execute([])?;
+
+    Ok(())
+}

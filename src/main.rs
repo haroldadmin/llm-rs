@@ -63,6 +63,12 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                 MessagesCommands::Find { id } => {
                     commands::messages::handle_find_message(&db, id)?;
                 }
+                MessagesCommands::Delete { id } => {
+                    commands::messages::handle_delete_message(&db, id)?;
+                }
+                MessagesCommands::DeleteAll => {
+                    commands::messages::handle_delete_all_messages(&db)?;
+                }
             },
         }
 
