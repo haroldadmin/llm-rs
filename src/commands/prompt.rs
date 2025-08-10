@@ -7,10 +7,10 @@ use super::args::CommonArgs;
 #[derive(Parser, Debug)]
 pub struct PromptArgs {
     #[clap(flatten)]
-    common: CommonArgs,
+    pub common: CommonArgs,
     #[arg(short, long, default_value_t = true, action = clap::ArgAction::Set)]
-    stream: bool,
-    prompt: String,
+    pub stream: bool,
+    pub prompt: String,
 }
 
 pub async fn handle_prompt(args: PromptArgs) -> Result<(), Box<dyn std::error::Error>> {

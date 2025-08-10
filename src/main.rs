@@ -1,6 +1,14 @@
-use clap::{Parser, Subcommand};
+use clap::{CommandFactory, Parser, Subcommand};
 
-use crate::{commands::messages::MessagesCommands, persistence::init::init_db};
+use crate::{
+    commands::{
+        args::CommonArgs,
+        messages::MessagesCommands,
+        prompt::{PromptArgs, handle_prompt},
+    },
+    persistence::init::init_db,
+    providers::ollama::generate::GenerateParams,
+};
 
 mod commands;
 mod persistence;
@@ -12,7 +20,10 @@ mod providers;
 #[command(about = "Interact with LLMs in the terminal")]
 struct LLMCLI {
     #[command(subcommand)]
-    command: Commands,
+    command: Option<Commands>,
+    prompt: Option<String>,
+    #[clap(flatten)]
+    common: CommonArgs,
 }
 
 #[derive(Subcommand, Debug)]
@@ -41,17 +52,33 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let db = init_db()?;
     let args = LLMCLI::parse();
 
-    match args.command {
-        Commands::Chat { args } => commands::chat::handle_chat(args, &db).await?,
-        Commands::Prompt { args } => commands::prompt::handle_prompt(args).await?,
-        Commands::Messages { command } => match command {
-            MessagesCommands::List => commands::messages::handle_list_messages(&db),
-            MessagesCommands::Create { args } => {
-                commands::messages::handle_insert_message(&db, args)?;
-                ()
-            }
-        },
+    if let Some(command) = args.command {
+        match command {
+            Commands::Chat { args } => commands::chat::handle_chat(args, &db).await?,
+            Commands::Prompt { args } => commands::prompt::handle_prompt(args).await?,
+            Commands::Messages { command } => match command {
+                MessagesCommands::List => commands::messages::handle_list_messages(&db),
+                MessagesCommands::Create { args } => {
+                    commands::messages::handle_insert_message(&db, args)?;
+                    ()
+                }
+            },
+        }
+
+        std::process::exit(0);
     }
 
-    Ok(())
+    if let Some(prompt) = args.prompt {
+        let args = PromptArgs {
+            common: args.common,
+            prompt: prompt,
+            stream: true,
+        };
+
+        handle_prompt(args).await?;
+        std::process::exit(0);
+    }
+
+    LLMCLI::command().print_help()?;
+    std::process::exit(1);
 }
