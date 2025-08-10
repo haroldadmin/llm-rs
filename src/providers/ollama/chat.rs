@@ -108,7 +108,7 @@ pub async fn stream_response(
         thinking: None,
     };
 
-    let mut conversation: Vec<Message> = params.conversation_history.clone();
+    let mut conversation: Vec<Message> = params.conversation_history;
     conversation.push(message);
 
     let req_body = serde_json::to_string(&ChatRequest {
