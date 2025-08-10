@@ -48,7 +48,8 @@ pub async fn handle_chat(
             api_url: args.common.url,
             prompt: args.prompt,
         };
-        generate_response(generate_params).await?;
+        let response = generate_response(generate_params).await?;
+        insert_message(db, "assistant", &response)?;
     }
 
     Ok(())

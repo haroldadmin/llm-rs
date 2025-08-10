@@ -44,7 +44,7 @@ pub struct GenerateResponseParams {
 
 pub async fn generate_response(
     params: GenerateResponseParams,
-) -> Result<(), Box<dyn std::error::Error>> {
+) -> Result<String, Box<dyn std::error::Error>> {
     let completions_url =
         reqwest::Url::from_str(&params.api_url).and_then(|url| url.join("/api/chat"))?;
 
@@ -85,7 +85,7 @@ pub async fn generate_response(
 
     println!("{}", res_body.message.content);
 
-    Ok(())
+    Ok(res_body.message.content)
 }
 
 pub struct StreamResponseParams {
