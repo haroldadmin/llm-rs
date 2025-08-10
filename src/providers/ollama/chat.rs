@@ -87,3 +87,54 @@ pub async fn generate_response(
 
     Ok(())
 }
+
+pub struct StreamResponseParams {
+    pub model: String,
+    pub prompt: String,
+    pub api_url: String,
+}
+
+pub async fn stream_response(
+    params: StreamResponseParams,
+) -> Result<(), Box<dyn std::error::Error>> {
+    let completions_url =
+        reqwest::Url::from_str(&params.api_url).and_then(|url| url.join("/api/chat"))?;
+
+    let req_body = serde_json::to_string(&ChatRequest {
+        model: params.model,
+        messages: vec![Message {
+            role: String::from("user"),
+            content: params.prompt,
+            images: None,
+            thinking: None,
+        }],
+        stream: Some(true),
+        format: None,
+        options: None,
+        think: None,
+    })?;
+
+    let mut res = reqwest::Client::new()
+        .post(completions_url)
+        .header("content-type", "application/json")
+        .body(req_body)
+        .send()
+        .await?;
+
+    if res.status() != reqwest::StatusCode::OK {
+        let err_message = format!(
+            "Received non 200 response: {}\n{}",
+            res.status(),
+            res.text().await?
+        );
+        return Err(err_message.into());
+    }
+
+    while let Some(chunk) = res.chunk().await? {
+        let parsed_chunk: ChatResponse = serde_json::from_slice(&chunk)?;
+        print!("{}", parsed_chunk.message.content)
+    }
+
+    println!();
+    Ok(())
+}
