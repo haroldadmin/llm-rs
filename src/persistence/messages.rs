@@ -25,6 +25,19 @@ pub fn fetch_messages(conn: &Connection) -> Result<Vec<Message>, rusqlite::Error
     Ok(loaded_messages)
 }
 
+pub fn find_message(conn: &Connection, id: i64) -> Result<Option<Message>, rusqlite::Error> {
+    let mut stmt = conn.prepare("SELECT id, role, content FROM messages WHERE id = ?")?;
+    let message = stmt.query_row([id], |row| {
+        Ok(Message {
+            id: row.get(0)?,
+            role: row.get(1)?,
+            content: row.get(2)?,
+        })
+    });
+
+    Ok(message.ok())
+}
+
 pub fn insert_message(
     conn: &Connection,
     role: &str,

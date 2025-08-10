@@ -59,7 +59,9 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                 MessagesCommands::List => commands::messages::handle_list_messages(&db),
                 MessagesCommands::Create { args } => {
                     commands::messages::handle_insert_message(&db, args)?;
-                    ()
+                }
+                MessagesCommands::Find { id } => {
+                    commands::messages::handle_find_message(&db, id)?;
                 }
             },
         }

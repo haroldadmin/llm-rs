@@ -1,7 +1,7 @@
 use clap::{Parser, Subcommand};
 use rusqlite::Connection;
 
-use crate::persistence::messages::{fetch_messages, insert_message};
+use crate::persistence::messages::{fetch_messages, find_message, insert_message};
 
 #[derive(Subcommand, Debug)]
 pub enum MessagesCommands {
@@ -10,6 +10,9 @@ pub enum MessagesCommands {
         #[clap(flatten)]
         args: InsertMessageArgs,
     },
+    Find {
+        id: i64,
+    },
 }
 
 pub fn handle_list_messages(db: &Connection) {
@@ -17,13 +20,23 @@ pub fn handle_list_messages(db: &Connection) {
     match messages {
         Ok(messages) => {
             for message in messages {
-                println!("{}: {}", message.role, message.content);
+                println!("{}/{}: {}", message.id, message.role, message.content);
             }
         }
         Err(err) => {
             eprintln!("Error loading messages: {}", err);
         }
     }
+}
+
+pub fn handle_find_message(db: &Connection, id: i64) -> Result<(), rusqlite::Error> {
+    let message = find_message(&db, id)?;
+    if let Some(message) = message {
+        println!("{}: {}", message.role, message.content);
+    } else {
+        println!("Message not found");
+    }
+    Ok(())
 }
 
 #[derive(Parser, Debug)]
