@@ -1,6 +1,6 @@
 use clap::{Parser, Subcommand};
 
-use crate::{commands::messages::InsertMessageArgs, persistence::init::init_db};
+use crate::{commands::messages::MessagesCommands, persistence::init::init_db};
 
 mod commands;
 mod persistence;
@@ -29,18 +29,10 @@ enum Commands {
         args: commands::chat::ChatArgs,
     },
 
+    /// Manage messages stored in the conversation history.
     Messages {
         #[command(subcommand)]
         command: MessagesCommands,
-    },
-}
-
-#[derive(Subcommand, Debug)]
-enum MessagesCommands {
-    List,
-    Create {
-        #[clap(flatten)]
-        args: InsertMessageArgs,
     },
 }
 

@@ -1,7 +1,16 @@
-use clap::Parser;
+use clap::{Parser, Subcommand};
 use rusqlite::Connection;
 
 use crate::persistence::messages::{fetch_messages, insert_message};
+
+#[derive(Subcommand, Debug)]
+pub enum MessagesCommands {
+    List,
+    Create {
+        #[clap(flatten)]
+        args: InsertMessageArgs,
+    },
+}
 
 pub fn handle_list_messages(db: &Connection) {
     let messages = fetch_messages(db);
