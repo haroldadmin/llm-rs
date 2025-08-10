@@ -7,7 +7,6 @@ use crate::{
         prompt::{PromptArgs, handle_prompt},
     },
     persistence::init::init_db,
-    providers::ollama::generate::GenerateParams,
 };
 
 mod commands;
