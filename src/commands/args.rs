@@ -1,4 +1,12 @@
-use clap::Parser;
+use clap::{Parser, ValueEnum};
+
+#[derive(ValueEnum, Clone, Debug)]
+pub enum Provider {
+    #[value(name = "gemini")]
+    Gemini,
+    #[value(name = "ollama")]
+    Ollama,
+}
 
 #[derive(Parser, Debug)]
 pub struct CommonArgs {

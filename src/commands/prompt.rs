@@ -1,7 +1,8 @@
 use clap::Parser;
 
+use crate::providers::ollama::generate::{GenerateParams, generate_response, generate_stream};
+
 use super::args::CommonArgs;
-use crate::providers::ollama::{GenerateParams, generate_repsonse, generate_stream};
 
 #[derive(Parser, Debug)]
 pub struct PromptArgs {
@@ -24,7 +25,7 @@ pub async fn handle_prompt(args: PromptArgs) -> Result<(), Box<dyn std::error::E
     let stats = if args.stream {
         generate_stream(generate_params).await?
     } else {
-        generate_repsonse(generate_params).await?
+        generate_response(generate_params).await?
     };
 
     if args.common.verbose {

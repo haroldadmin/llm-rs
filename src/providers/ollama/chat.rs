@@ -1,0 +1,89 @@
+use std::str::FromStr;
+
+use serde::{Deserialize, Serialize};
+
+use super::modelfile::ModelParams;
+
+#[derive(Serialize, Deserialize)]
+struct Message {
+    role: String,
+    content: String,
+    thinking: Option<String>,
+    images: Option<Vec<String>>,
+}
+
+#[derive(Serialize, Deserialize)]
+struct ChatRequest {
+    model: String,
+    messages: Vec<Message>,
+    think: Option<bool>,
+    stream: Option<bool>,
+    options: Option<ModelParams>,
+    format: Option<String>,
+}
+
+#[derive(Serialize, Deserialize)]
+struct ChatResponse {
+    model: String,
+    created_at: String,
+    message: Message,
+    done: bool,
+    total_duration: Option<u64>,
+    load_duration: Option<u64>,
+    prompt_eval_count: Option<u64>,
+    prompt_eval_duration: Option<u64>,
+    eval_count: Option<u64>,
+    eval_duration: Option<u64>,
+}
+
+pub struct GenerateResponseParams {
+    pub model: String,
+    pub prompt: String,
+    pub api_url: String,
+}
+
+pub async fn generate_response(
+    params: GenerateResponseParams,
+) -> Result<(), Box<dyn std::error::Error>> {
+    let completions_url =
+        reqwest::Url::from_str(&params.api_url).and_then(|url| url.join("/api/chat"))?;
+
+    let req_body = serde_json::to_string(&ChatRequest {
+        model: params.model,
+        messages: vec![Message {
+            role: String::from("user"),
+            content: params.prompt,
+            images: None,
+            thinking: None,
+        }],
+        stream: Some(false),
+        format: None,
+        options: None,
+        think: None,
+    })?;
+
+    let res = reqwest::Client::new()
+        .post(completions_url)
+        .header("content-type", "application/json")
+        .body(req_body)
+        .send()
+        .await?;
+
+    if res.status() != reqwest::StatusCode::OK {
+        let err_message = format!(
+            "Received non 200 response: {}\n{}",
+            res.status(),
+            res.text().await?
+        );
+        return Err(err_message.into());
+    }
+
+    let raw_res_body = res.bytes().await?;
+    let res_body: ChatResponse = serde_json::from_slice(&raw_res_body)?;
+
+    assert!(res_body.done, "Response is not complete");
+
+    println!("{}", res_body.message.content);
+
+    Ok(())
+}
