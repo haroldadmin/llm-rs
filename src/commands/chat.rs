@@ -3,7 +3,7 @@ use rusqlite::Connection;
 
 use super::args::CommonArgs;
 use crate::{
-    persistence::messages::fetch_messages,
+    persistence::messages::{fetch_messages, insert_message},
     providers::ollama::chat::{
         GenerateResponseParams, Message, StreamResponseParams, generate_response, stream_response,
     },
@@ -40,7 +40,8 @@ pub async fn handle_chat(
                 .collect(),
         };
 
-        stream_response(stream_params).await?;
+        let response = stream_response(stream_params).await?;
+        insert_message(db, "assistant", &response)?;
     } else {
         let generate_params = GenerateResponseParams {
             model: args.common.model,

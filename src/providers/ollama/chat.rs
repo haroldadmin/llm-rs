@@ -97,7 +97,7 @@ pub struct StreamResponseParams {
 
 pub async fn stream_response(
     params: StreamResponseParams,
-) -> Result<(), Box<dyn std::error::Error>> {
+) -> Result<String, Box<dyn std::error::Error>> {
     let completions_url =
         reqwest::Url::from_str(&params.api_url).and_then(|url| url.join("/api/chat"))?;
 
@@ -136,11 +136,19 @@ pub async fn stream_response(
         return Err(err_message.into());
     }
 
+    let mut fragments: Vec<String> = Vec::new();
+
     while let Some(chunk) = res.chunk().await? {
         let parsed_chunk: ChatResponse = serde_json::from_slice(&chunk)?;
-        print!("{}", parsed_chunk.message.content)
+        let fragment = parsed_chunk.message.content;
+
+        print!("{}", fragment);
+
+        fragments.push(fragment);
     }
 
     println!();
-    Ok(())
+
+    let response = fragments.join("");
+    Ok(response)
 }
